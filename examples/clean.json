@@ -1,0 +1,13 @@
+{
+  "truth_csv": "truth.csv",
+  "models": [
+    {
+      "id": "model",
+      "csv": "pred.csv"
+    }
+  ],
+  "labels": [
+    "A",
+    "B"
+  ]
+}

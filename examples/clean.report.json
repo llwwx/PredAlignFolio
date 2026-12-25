@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "truth_samples": 3,
+    "models": 1,
+    "flagged_models": 0
+  },
+  "details": {
+    "models": [
+      {
+        "id": "model",
+        "missing": [],
+        "extra": [],
+        "invalid_label": [],
+        "accuracy": 0.6666666666666666,
+        "correct": 2
+      }
+    ]
+  }
+}
