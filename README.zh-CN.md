@@ -1,26 +1,33 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="PredAlignFolio · 预测结果和 GT CSV 按样本 ID 完整关联后才计算准确率" width="100%">
-
-**先核对预测表与真值表，再检查重点类别的召回率。**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
-
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/PredAlignFolio/actions/workflows/ci.yml)
+
+<img src="assets/banner.zh-CN.svg" alt="PredAlignFolio · 样本对齐后，哪一类仍在漏检？" width="100%">
+
+**按 ID 对齐预测和真实标签 CSV，核对各类召回率并定位未达标类别的误判方向。**
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
 
-**一分钟试跑** · Python 3.11+ · 在仓库根目录运行 · 只需标准库
+## 一分钟试跑
 
 [预测表](examples/pred.csv) 的三个样本中有两个正确。[真值表](examples/truth.csv) 里两条 A 有一条被预测成 B，尽管 ID 全部对齐，A 的召回率仍低于 75%。
+
+在仓库根目录用 Python 3.11 或更高版本运行
 
 ```bash
 python predalignfolio.py examples/recall.json --json
 ```
 
 [输入](examples/recall.json) → [完整报告](examples/recall.report.json)，`REVIEW`，退出码 `1`。
+
+<img src="assets/concept.zh-CN.svg" alt="两个 A 样本中有一个被预测成 B。A 类召回率为 50%，低于 75% 的最低要求。" width="100%">
+
+> 先查 A → B 的误判，再调整门槛。三个 ID 均已对齐，差距来自分类结果。
+
+<details>
+<summary>查看 JSON 示例</summary>
 
 输入
 
@@ -34,6 +41,8 @@ python predalignfolio.py examples/recall.json --json
 {"truth_samples":3,"models":1,"flagged_models":1,"recall_failures":1}
 ```
 
+</details>
+
 ## 如何阅读混淆计数
 
 在 `min_recall` 中按类别设置 [0, 1] 内的下限。`details.models[0].recall_audit.labels` 按监控类别列出真值样本数、正确数及召回率，恰好等于下限时通过。若指定类别没有真值样本，召回率为 `null`，即使下限是 0 也需复核。`confusions` 将所有类别的错误按真实类别 → 预测类别汇总。
@@ -46,7 +55,9 @@ python predalignfolio.py examples/recall.json --json
 - 预测表缺少样本。
 - 类别超出词表。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · flagged_models" width="100%">
+## 工作原理
+
+按稳定样本 ID 连接真值和各模型的预测，CSV 行顺序不影响结果。逐模型列出缺失、多余或类别无效的预测 ID，只有覆盖完整、类别合法的模型才计算准确率。
 
 ## 快速开始
 
@@ -64,11 +75,7 @@ predalignfolio examples/clean.json --json
 predalignfolio examples/flagged.json
 ```
 
-<img src="assets/demo.zh-CN.svg" alt="PredAlignFolio 两组示例的终端输出及退出码 0 和 1" width="100%">
-
-## 工作原理
-
-按稳定样本 ID 连接真值和各模型的预测，CSV 行顺序不影响结果。逐模型列出缺失、多余或类别无效的预测 ID，只有覆盖完整、类别合法的模型才计算准确率。
+<img src="assets/demo.zh-CN.svg" alt="PredAlignFolio 终端实录，clean.json 退出码 0，flagged.json 退出码 1" width="100%">
 
 ## 集成示例
 
@@ -149,6 +156,8 @@ predalignfolio [-h] [--version] [--json] input
 只适用于闭集单标签任务。准确率与逐类召回率都按样本等权计算。真值来源和类别定义由调用方核实，工具不选择阈值或调参。
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，仅用标准库，版本 0.1.0，0BSD" width="490">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 

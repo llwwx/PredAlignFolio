@@ -1,26 +1,33 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="PredAlignFolio · Require one-to-one prediction/ground-truth joins before scoring accuracy." width="100%">
-
-**Verify prediction joins, then check recall for classes that matter.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
-
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/PredAlignFolio/actions/workflows/ci.yml)
+
+<img src="assets/banner.svg" alt="PredAlignFolio · Matching IDs can still hide a miss" width="100%">
+
+**Align prediction and truth CSVs by ID, then inspect class recall and the exact labels behind a failed target.**
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
 
-**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+## One-minute demo
 
 The [prediction](examples/pred.csv) gets two of three IDs right. Of the two [true A rows](examples/truth.csv), one became B. Class A misses a 75% recall target even though all IDs match.
+
+From the checkout with Python 3.11 or later
 
 ```bash
 python predalignfolio.py examples/recall.json --json
 ```
 
 [Input](examples/recall.json) → [Full report](examples/recall.report.json) · `REVIEW` · exit `1`.
+
+<img src="assets/concept.svg" alt="One of two A samples was predicted as B. Recall for A is 50%, below its 75% minimum." width="100%">
+
+> Review the A → B error before changing the threshold. All three IDs are present, so the shortfall is in classification.
+
+<details>
+<summary>Inspect the JSON example</summary>
 
 Input
 
@@ -34,6 +41,8 @@ Reported `summary`
 {"truth_samples":3,"models":1,"flagged_models":1,"recall_failures":1}
 ```
 
+</details>
+
 ## Reading the confusion counts
 
 Map label names to thresholds in `min_recall`. Each value must be in [0, 1]. In `details.models[0].recall_audit`, `labels` gives the support, correct count and recall for each monitored class. Equality passes. A required class with zero support has null recall and needs review even at a zero floor. `confusions` groups actual → predicted errors across all classes.
@@ -46,7 +55,9 @@ If a model has missing IDs, extra IDs or unknown labels, both its accuracy and i
 - A prediction is missing.
 - A class falls outside the vocabulary.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · flagged_models" width="100%">
+## How it works
+
+Read ground-truth and per-model prediction CSV files, index by stable ID (not row order), enforce full expected coverage and label taxonomy. Return paired accuracy only for complete valid models; expose sample IDs for missing/extra predictions and invalid labels.
 
 ## Quick start
 
@@ -64,11 +75,7 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 predalignfolio examples/flagged.json
 ```
 
-<img src="assets/demo.svg" alt="PredAlignFolio terminal output for both fixtures, exit codes 0 and 1" width="100%">
-
-## How it works
-
-Read ground-truth and per-model prediction CSV files, index by stable ID (not row order), enforce full expected coverage and label taxonomy. Return paired accuracy only for complete valid models; expose sample IDs for missing/extra predictions and invalid labels.
+<img src="assets/demo.svg" alt="PredAlignFolio terminal runs, clean.json exits 0 and flagged.json exits 1" width="100%">
 
 ## Integration
 
@@ -149,6 +156,8 @@ Use `--json` for structured output, `--version` for the installed version and `-
 Closed-set, single-label accuracy and per-label recall use unweighted examples. Ground truth provenance and taxonomy validity supplied by caller; does not select thresholds or tune.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, standard library, v0.1.0, 0BSD" width="490">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 
