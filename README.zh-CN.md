@@ -68,7 +68,7 @@ predalignfolio examples/flagged.json
 
 ## 工作原理
 
-truth_csv 和 models 中的 csv 都使用 UTF-8，表头为 id,label，标识不可重复。按 id 完整连接后才计算准确率，labels 给出可用类别。
+按稳定样本 ID 连接真值和各模型的预测，CSV 行顺序不影响结果。逐模型列出缺失、多余或类别无效的预测 ID，只有覆盖完整、类别合法的模型才计算准确率。
 
 ## 集成示例
 
@@ -110,7 +110,7 @@ predalignfolio examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+`truth_csv` 指向真值文件，`models` 的每项给出唯一的模型 `id` 和预测文件 `csv`。路径相对于 JSON 所在目录。CSV 使用 UTF-8，表头只包含 `id` 和 `label` 两列，样本 ID 不可重复。`labels` 是不重复的非空类别字符串列表。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -146,7 +146,7 @@ predalignfolio [-h] [--version] [--json] input
 
 ## 适用范围与限制
 
-范围限于闭集单标签任务。
+只适用于闭集单标签任务。准确率与逐类召回率都按样本等权计算。真值来源和类别定义由调用方核实，工具不选择阈值或调参。
 
 ## 开发验证
 
