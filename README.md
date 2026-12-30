@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="PredAlignFolio · Require one-to-one prediction/ground-truth joins before scoring accuracy." width="100%">
 
-**Require one-to-one prediction/ground-truth joins before scoring accuracy.**
+**Verify prediction joins, then check recall for classes that matter.**
 
 <img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
@@ -11,6 +11,34 @@
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+
+The [prediction](examples/pred.csv) gets two of three IDs right. Of the two [true A rows](examples/truth.csv), one became B. Class A misses a 75% recall target even though all IDs match.
+
+```bash
+python predalignfolio.py examples/recall.json --json
+```
+
+[Input](examples/recall.json) → [Full report](examples/recall.report.json) · `REVIEW` · exit `1`.
+
+Input
+
+```json
+{"truth_csv":"truth.csv","models":[{"id":"model","csv":"pred.csv"}],"labels":["A","B"],"min_recall":{"A":0.75,"B":1}}
+```
+
+Reported `summary`
+
+```json
+{"truth_samples":3,"models":1,"flagged_models":1,"recall_failures":1}
+```
+
+## Reading the confusion counts
+
+Map label names to thresholds in `min_recall`. Each value must be in [0, 1]. In `details.models[0].recall_audit`, `labels` gives the support, correct count and recall for each monitored class. Equality passes. A required class with zero support has null recall and needs review even at a zero floor. `confusions` groups actual → predicted errors across all classes.
+
+If a model has missing IDs, extra IDs or unknown labels, both its accuracy and its recall audit are null. Other models are checked independently. Omit `min_recall` for the original alignment check.
 
 ## Why PredAlignFolio?
 
@@ -118,7 +146,7 @@ Use `--json` for structured output, `--version` for the installed version and `-
 
 ## Scope and limits
 
-Closed-set single-label accuracy, no weighting or multilabel. Ground truth provenance and taxonomy validity supplied by caller; does not select thresholds or tune.
+Closed-set, single-label accuracy and per-label recall use unweighted examples. Ground truth provenance and taxonomy validity supplied by caller; does not select thresholds or tune.
 
 ## Development
 

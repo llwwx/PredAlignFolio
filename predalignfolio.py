@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Require one-to-one prediction/ground-truth joins before scoring accuracy."""
 
 from __future__ import annotations
 
@@ -43,12 +43,48 @@ def _object(pairs):
     return result
 
 
+def _finite_float(value):
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"number out of range: {value}")
+    return parsed
+
+
 def _constant(value):
     raise ValueError(f"invalid JSON constant: {value}")
 
 
 PROJECT = "PredAlignFolio"
 TAGLINE = "Require one-to-one prediction/ground-truth joins before scoring accuracy."
+
+
+def _recall_audit(truth, predictions, floors):
+    """Count each directed error once, leaving unsupported labels undefined."""
+    from collections import Counter
+
+    totals = Counter(truth.values())
+    cells = Counter((actual, predictions[key]) for key, actual in truth.items())
+    per_label = []
+    failed = []
+    for label, floor in sorted(floors.items()):
+        support = totals[label]
+        hits = cells[label, label]
+        recall = hits / support if support else None
+        if recall is None or recall < floor:
+            failed.append(label)
+        per_label.append(
+            {
+                "label": label,
+                "support": support,
+                "correct": hits,
+                "recall": recall,
+                "minimum": floor,
+            }
+        )
+    errors = [
+        {"truth": a, "predicted": b, "count": v} for (a, b), v in sorted(cells.items()) if a != b
+    ]
+    return {"labels": per_label, "failed_labels": failed, "confusions": errors}
 
 
 def analyze(data, base_dir):
@@ -62,9 +98,22 @@ def analyze(data, base_dir):
         or len(set(labs)) != len(labs)
     ):
         raise ValueError("invalid labels")
+    floors = data.get("min_recall", {})
+    if "min_recall" in data:
+        if not isinstance(floors, dict) or not floors or floors.keys() - set(labs):
+            raise ValueError("min_recall requires one or more known labels")
+        floors = {k: num(v) for k, v in floors.items()}
+        if any(not 0 <= v <= 1 for v in floors.values()):
+            raise ValueError("min_recall values must be in [0, 1]")
     base = base_dir.resolve()
 
     def load(p):
+        try:
+            return _read_csv(p)
+        except csv.Error as exc:
+            raise ValueError(f"malformed CSV in {p}: {exc}") from exc
+
+    def _read_csv(p):
         if (
             not isinstance(p, str)
             or not p
@@ -77,7 +126,7 @@ def analyze(data, base_dir):
             raise ValueError("unsafe/large CSV")
         out = {}
         with path.open(encoding="utf-8-sig", newline="") as f:
-            rr = csv.DictReader(f)
+            rr = csv.DictReader(f, strict=True)
             if (
                 rr.fieldnames is None
                 or set(rr.fieldnames) != {"id", "label"}
@@ -96,6 +145,7 @@ def analyze(data, base_dir):
     seen = set()
     out = []
     bad = 0
+    recall_failures = 0
     for m in rows(data, "models"):
         k = m["id"]
         if not isinstance(k, str) or not k or k in seen:
@@ -118,13 +168,18 @@ def analyze(data, base_dir):
                 "correct": correct,
             }
         )
+        if floors:
+            audit = _recall_audit(truth, p, floors) if ok else None
+            out[-1]["recall_audit"] = audit
+            if audit and audit["failed_labels"]:
+                recall_failures += 1
+                bad += 1
     if not out:
         raise ValueError("need models")
-    return report(
-        not bad,
-        {"truth_samples": len(truth), "models": len(out), "flagged_models": bad},
-        {"models": out},
-    )
+    summary = {"truth_samples": len(truth), "models": len(out), "flagged_models": bad}
+    if floors:
+        summary["recall_failures"] = recall_failures
+    return report(not bad, summary, {"models": out})
 
 
 def main(argv=None):
@@ -138,12 +193,13 @@ def main(argv=None):
             ns.input.read_text(encoding="utf-8"),
             object_pairs_hook=_object,
             parse_constant=_constant,
+            parse_float=_finite_float,
         )
         if not isinstance(data, dict):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, ArithmeticError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "truth_samples": 3,
+    "models": 1,
+    "flagged_models": 1,
+    "recall_failures": 1
+  },
+  "details": {
+    "models": [
+      {
+        "id": "model",
+        "missing": [],
+        "extra": [],
+        "invalid_label": [],
+        "accuracy": 0.6666666666666666,
+        "correct": 2,
+        "recall_audit": {
+          "labels": [
+            {
+              "label": "A",
+              "support": 2,
+              "correct": 1,
+              "recall": 0.5,
+              "minimum": 0.75
+            },
+            {
+              "label": "B",
+              "support": 1,
+              "correct": 1,
+              "recall": 1.0,
+              "minimum": 1.0
+            }
+          ],
+          "failed_labels": [
+            "A"
+          ],
+          "confusions": [
+            {
+              "truth": "A",
+              "predicted": "B",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

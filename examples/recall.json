@@ -1,0 +1,17 @@
+{
+  "truth_csv": "truth.csv",
+  "models": [
+    {
+      "id": "model",
+      "csv": "pred.csv"
+    }
+  ],
+  "labels": [
+    "A",
+    "B"
+  ],
+  "min_recall": {
+    "A": 0.75,
+    "B": 1
+  }
+}

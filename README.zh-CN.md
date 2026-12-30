@@ -2,7 +2,7 @@
 
 <img src="assets/banner.zh-CN.svg" alt="PredAlignFolio · 预测结果和 GT CSV 按样本 ID 完整关联后才计算准确率" width="100%">
 
-**预测结果和 GT CSV 按样本 ID 完整关联后才计算准确率**
+**先核对预测表与真值表，再检查重点类别的召回率。**
 
 <img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
@@ -11,6 +11,34 @@
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+**一分钟试跑** · Python 3.11+ · 在仓库根目录运行 · 只需标准库
+
+[预测表](examples/pred.csv) 的三个样本中有两个正确。[真值表](examples/truth.csv) 里两条 A 有一条被预测成 B，尽管 ID 全部对齐，A 的召回率仍低于 75%。
+
+```bash
+python predalignfolio.py examples/recall.json --json
+```
+
+[输入](examples/recall.json) → [完整报告](examples/recall.report.json)，`REVIEW`，退出码 `1`。
+
+输入
+
+```json
+{"truth_csv":"truth.csv","models":[{"id":"model","csv":"pred.csv"}],"labels":["A","B"],"min_recall":{"A":0.75,"B":1}}
+```
+
+报告中的 `summary`
+
+```json
+{"truth_samples":3,"models":1,"flagged_models":1,"recall_failures":1}
+```
+
+## 如何阅读混淆计数
+
+在 `min_recall` 中按类别设置 [0, 1] 内的下限。`details.models[0].recall_audit.labels` 按监控类别列出真值样本数、正确数及召回率，恰好等于下限时通过。若指定类别没有真值样本，召回率为 `null`，即使下限是 0 也需复核。`confusions` 将所有类别的错误按真实类别 → 预测类别汇总。
+
+若模型缺少 ID、含多余 ID 或未知标签，该模型的准确率及召回审计均为 `null`，不影响其他模型独立检查。省略 `min_recall` 时只按原有对齐规则检查。
 
 ## 为什么用 PredAlignFolio
 
